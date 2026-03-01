@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenFlow Rabat - Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #02050a;
+            --glass-bg: rgba(8, 14, 25, 0.65);
+            --glass-border: rgba(50, 200, 255, 0.15);
+            --text-main: #e0f2fe;
+            --text-muted: #38bdf8;
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.6);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.8);
+            --ambulance-pulse: rgba(220, 38, 38, 0.15);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(2, 6, 23, 0) 0%, #02050a 100%),
+                linear-gradient(rgba(14, 25, 45, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 25, 45, 0.2) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            grid-template-rows: auto 1fr auto;
+            gap: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease;
+        }
+
+        body.ambulance-active {
+            background-color: var(--ambulance-pulse);
+            animation: pulse-red 1.2s infinite alternate;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: inset 0 0 50px rgba(220, 38, 38, 0.1); }
+            100% { box-shadow: inset 0 0 200px rgba(220, 38, 38, 0.5); }
+        }
+
+        /* Glassmorphism Panels */
+        .hud-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(50, 200, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 10;
+        }
+
+        .hud-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 20px; right: 20px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(50, 200, 255, 0.5), transparent);
+        }
+
+        /* Grid Positioning */
+        .panel-left-top { grid-column: 1; grid-row: 1 / 3; }
+        .panel-right-top { grid-column: 3; grid-row: 1 / 3; }
+        .panel-bottom { 
+            grid-column: 1 / 4; 
+            grid-row: 3; 
+            flex-direction: row; 
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        /* Typography */
+        h1, h2, h3 {
+            font-family: 'Orbitron', sans-serif;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Data Displays */
+        .data-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 10px 0;
+            border-bottom: 1px dashed rgba(50, 200, 255, 0.1);
+        }
+
+        .data-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .data-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-shadow: 0 0 15px rgba(224, 242, 254, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot-green { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green-glow); }
+        .dot-red { background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red-glow); animation: blink 1s infinite alternate; }
+
+        @keyframes blink { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .text-green { color: var(--accent-green); text-shadow: 0 0 10px var(--accent-green-glow); }
+        .text-red { color: var(--accent-red); text-shadow: 0 0 15px var(--accent-red-glow); }
+
+        /* Ambulance Alert Banner */
+        #ambulance-alert {
+            margin-top: auto;
+            background: rgba(220, 38, 38, 0.15);
+            border: 1px solid var(--accent-red);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: inset 0 0 20px rgba(220, 38, 38, 0.2);
+            display: none; /* Hidden by default */
+            animation: alert-flash 0.5s infinite alternate;
+        }
+
+        @keyframes alert-flash {
+            0% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); }
+            100% { border-color: rgba(239, 68, 68, 1); box-shadow: 0 0 30px rgba(239, 68, 68, 0.8); }
+        }
+
+        /* Canvas Wrapper */
+        #canvas-wrapper {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 2.5D Isometric Transform applied via CSS */
+        canvas {
+            transform: perspective(1000px) rotateX(55deg) rotateZ(45deg);
+            filter: drop-shadow(0 0 50px rgba(14, 165, 233, 0.15));
+            transform-style: preserve-3d;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Map Container -->
+    <div id="canvas-wrapper">
+        <canvas id="cityMap" width="1000" height="1000"></canvas>
+    </div>
+
+    <!-- Left HUD -->
+    <div class="hud-panel panel-left-top">
+        <h2>System Telemetry</h2>
+        
+        <div class="data-group">
+            <span class="data-label">Node Status</span>
+            <span class="data-value text-green"><span class="status-dot dot-green" id="ws-dot"></span><span id="ws-text">LIVE</span></span>
+        </div>
+        
+        <div class="data-group">
+            <span class="data-label">Data Rate</span>
+            <span class="data-value" style="font-size:1.2rem;">2.5 Hz JSON</span>
+        </div>
+
+        <div class="data-group" style="margin-top: 30px;">
+            <span class="data-label">Est. Carbon Saved</span>
+            <span class="data-value text-green" id="carbon-val">0.0 kg</span>
+        </div>
+
+        <div id="ambulance-alert">
+            <span class="data-label text-red">Critical Override</span>
+            <span class="data-value text-red">AMBULANCE DETECTED</span>
+        </div>
+    </div>
+
+    <!-- Right HUD -->
+    <div class="hud-panel panel-right-top">
+        <h2>Lane Saturation</h2>
+        
+        <div class="data-group">
+            <span class="data-label">North Inbound</span>
+            <span class="data-value" id="sat-north">0%</span>
+        </div>
+        <div class="data-group">
+            <span class="data-label">South Inbound</span>
+            <span class="data-value" id="sat-south">0%</span>
+        </div>
+        <div class="data-group">
+            <span class="data-label">East Inbound</span>
+            <span class="data-value" id="sat-east">0%</span>
+        </div>
+        <div class="data-group">
+            <span class="data-label">West (Priority)</span>
+            <span class="data-value" id="sat-west">0%</span>
+        </div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div class="hud-panel panel-bottom">
+        <div>
+            <span class="data-label">Core Engine</span>
+            <div class="data-value" style="margin-top:8px;">YOLO26 EDGE</div>
+        </div>
+        <div>
+            <span class="data-label">Target Intersection</span>
+            <div class="data-value" style="margin-top:8px;">RABAT - SECTOR 4</div>
+        </div>
+        <div>
+            <span class="data-label">Logic Mode</span>
+            <div class="data-value text-green" style="margin-top:8px;">DYNAMIC GREEN</div>
+        </div>
+    </div>
+
+    <script>
+        // --- CANVAS & GRAPHICS ENGINE ---
+        const canvas = document.getElementById('cityMap');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const ROAD_W = 160;
+
+        let telemetry = {
+            lanes: { north: {saturation: 0}, south: {saturation: 0}, east: {saturation: 0}, west: {saturation: 0} },
+            lights: { north: 'red', south: 'red', east: 'red', west: 'red' },
+            ambulance_active: false,
+            stats: { carbon_saved: 0 }
+        };
+
+        let particles = [];
+        const MAX_PARTICLES_PER_LANE = 200;
+
+        class VehicleParticle {
+            constructor(lane) {
+                this.lane = lane;
+                this.reset();
+                // Randomize initial position along the road so they don't all spawn at source
+                this.spawnRandomly();
+            }
+
+            reset() {
+                this.life = Math.random() * 0.5 + 0.5;
+                this.speed = Math.random() * 1.5 + 0.5;
+                this.size = Math.random() * 3 + 2;
+                
+                // Position variations
+                const offset = (Math.random() - 0.5) * (ROAD_W - 40);
+                
+                // Spawn points far from intersection
+                if (this.lane === 'north') { this.x = cx + offset; this.y = 0; }
+                if (this.lane === 'south') { this.x = cx + offset; this.y = canvas.height; }
+                if (this.lane === 'east') { this.x = canvas.width; this.y = cy + offset; }
+                if (this.lane === 'west') { this.x = 0; this.y = cy + offset; }
+            }
+
+            spawnRandomly() {
+                const offset = (Math.random() - 0.5) * (ROAD_W - 40);
+                const randomDist = Math.random() * (canvas.width/2 - ROAD_W/2);
+                
+                if (this.lane === 'north') { this.x = cx + offset; this.y = randomDist; }
+                if (this.lane === 'south') { this.x = cx + offset; this.y = canvas.height - randomDist; }
+                if (this.lane === 'east') { this.x = canvas.width - randomDist; this.y = cy + offset; }
+                if (this.lane === 'west') { this.x = randomDist; this.y = cy + offset; }
+            }
+
+            update() {
+                let moving = true;
+                let distToIntersection = 0;
+
+                // Simple collision box for traffic light (stop-line)
+                const STOP_LINE = ROAD_W/2 + 10;
+
+                if (this.lane === 'north') distToIntersection = (cy - STOP_LINE) - this.y;
+                if (this.lane === 'south') distToIntersection = this.y - (cy + STOP_LINE);
+                if (this.lane === 'east') distToIntersection = this.x - (cx + STOP_LINE);
+                if (this.lane === 'west') distToIntersection = (cx - STOP_LINE) - this.x;
+
+                // Check light status
+                const isRed = telemetry.lights[this.lane] === 'red';
+                
+                if (isRed && distToIntersection > 0 && distToIntersection < 40) {
+                    moving = false;
+                }
+
+                if (moving) {
+                    if (this.lane === 'north') this.y += this.speed;
+                    if (this.lane === 'south') this.y -= this.speed;
+                    if (this.lane === 'east') this.x -= this.speed;
+                    if (this.lane === 'west') this.x += this.speed;
+                } else {
+                    // Slight jitter when stopped to look alive
+                    this.x += (Math.random() - 0.5) * 0.2;
+                    this.y += (Math.random() - 0.5) * 0.2;
+                }
+
+                // Check bounds
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                
+                if (telemetry.ambulance_active && this.lane === 'west') {
+                    // Priority Ambulance Lane Particles (Blue/Cyan glow)
+                    ctx.fillStyle = `rgba(56, 189, 248, ${this.life})`;
+                    ctx.shadowColor = '#38bdf8';
+                } else {
+                    // Standard Vehicle Particles (Greenish glow)
+                    ctx.fillStyle = `rgba(16, 185, 129, ${this.life})`;
+                    ctx.shadowColor = '#10b981';
+                }
+                
+                ctx.shadowBlur = 15;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Init pool
+        ['north', 'south', 'east', 'west'].forEach(lane => {
+            for(let i=0; i<MAX_PARTICLES_PER_LANE; i++) {
+                particles.push(new VehicleParticle(lane));
+            }
+        });
+
+        function drawCityGrid() {
+            // Draw background grid lines on the map
+            ctx.strokeStyle = 'rgba(14, 25, 45, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for(let i=0; i<=canvas.width; i+=40) {
+                ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height);
+                ctx.moveTo(0, i); ctx.lineTo(canvas.width, i);
+            }
+            ctx.stroke();
+
+            // Draw Roads (Asphalt)
+            ctx.fillStyle = '#060a12';
+            ctx.shadowColor = 'rgba(0,0,0,0.8)';
+            ctx.shadowBlur = 20;
+            
+            // NS
+            ctx.fillRect(cx - ROAD_W/2, 0, ROAD_W, canvas.height);
+            // EW
+            ctx.fillRect(0, cy - ROAD_W/2, canvas.width, ROAD_W);
+            ctx.shadowBlur = 0;
+
+            // Road borders
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 4;
+            // NS borders
+            ctx.beginPath();
+            ctx.moveTo(cx - ROAD_W/2, 0); ctx.lineTo(cx - ROAD_W/2, cy - ROAD_W/2);
+            ctx.moveTo(cx - ROAD_W/2, cy + ROAD_W/2); ctx.lineTo(cx - ROAD_W/2, canvas.height);
+            ctx.moveTo(cx + ROAD_W/2, 0); ctx.lineTo(cx + ROAD_W/2, cy - ROAD_W/2);
+            ctx.moveTo(cx + ROAD_W/2, cy + ROAD_W/2); ctx.lineTo(cx + ROAD_W/2, canvas.height);
+            ctx.stroke();
+
+            // EW borders
+            ctx.beginPath();
+            ctx.moveTo(0, cy - ROAD_W/2); ctx.lineTo(cx - ROAD_W/2, cy - ROAD_W/2);
+            ctx.moveTo(cx + ROAD_W/2, cy - ROAD_W/2); ctx.lineTo(canvas.width, cy - ROAD_W/2);
+            ctx.moveTo(0, cy + ROAD_W/2); ctx.lineTo(cx - ROAD_W/2, cy + ROAD_W/2);
+            ctx.moveTo(cx + ROAD_W/2, cy + ROAD_W/2); ctx.lineTo(canvas.width, cy + ROAD_W/2);
+            ctx.stroke();
+
+            // Center markings
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.setLineDash([20, 20]);
+            ctx.lineWidth = 2;
+            
+            // NS divider
+            ctx.beginPath();
+            ctx.moveTo(cx, 0); ctx.lineTo(cx, cy - ROAD_W/2);
+            ctx.moveTo(cx, cy + ROAD_W/2); ctx.lineTo(cx, canvas.height);
+            ctx.stroke();
+
+            // EW divider
+            ctx.beginPath();
+            ctx.moveTo(0, cy); ctx.lineTo(cx - ROAD_W/2, cy);
+            ctx.moveTo(cx + ROAD_W/2, cy); ctx.lineTo(canvas.width, cy);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+        }
+
+        function drawTrafficLights() {
+            const lSize = 12;
+            const offset = ROAD_W/2 + 25;
+
+            const drawGlowDot = (x, y, state) => {
+                ctx.beginPath();
+                ctx.arc(x, y, lSize, 0, Math.PI*2);
+                if (state === 'green') {
+                    ctx.fillStyle = '#10b981';
+                    ctx.shadowColor = '#10b981';
+                } else {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.shadowColor = '#ef4444';
+                }
+                ctx.shadowBlur = 30; // Intense glow
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            };
+
+            // Lights positioned slightly before intersection
+            drawGlowDot(cx - 20, cy - offset, telemetry.lights.north); // North inbound
+            drawGlowDot(cx + 20, cy + offset, telemetry.lights.south); // South inbound
+            drawGlowDot(cx + offset, cy - 20, telemetry.lights.east);  // East inbound
+            drawGlowDot(cx - offset, cy + 20, telemetry.lights.west);  // West inbound
+        }
+
+        function renderEngine() {
+            // Clear frame
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Composition
+            drawCityGrid();
+            drawTrafficLights();
+
+            // Render particles proportionally to simulated saturation
+            ['north', 'south', 'east', 'west'].forEach(lane => {
+                const sat = telemetry.lanes[lane].saturation;
+                const activeCount = Math.floor((sat / 100) * MAX_PARTICLES_PER_LANE);
+                
+                let rendered = 0;
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (p.lane === lane && rendered < activeCount) {
+                        p.update();
+                        p.draw();
+                        rendered++;
+                    } else if (p.lane === lane) {
+                         // Reset those not drawn so they spawn from start when needed
+                         p.reset();
+                    }
+                }
+            });
+
+            requestAnimationFrame(renderEngine);
+        }
+
+        // --- WEB SOCKET & HUD UPDATER ---
+        
+        function updateUI() {
+            // Stats
+            document.getElementById('carbon-val').innerText = telemetry.stats.carbon_saved + ' kg';
+            
+            // Saturation percentages
+            document.getElementById('sat-north').innerText = telemetry.lanes.north.saturation + '%';
+            document.getElementById('sat-south').innerText = telemetry.lanes.south.saturation + '%';
+            document.getElementById('sat-east').innerText = telemetry.lanes.east.saturation + '%';
+            document.getElementById('sat-west').innerText = telemetry.lanes.west.saturation + '%';
+
+            // Colors based on saturation
+            ['north', 'south', 'east', 'west'].forEach(lane => {
+                const sat = telemetry.lanes[lane].saturation;
+                const el = document.getElementById(`sat-${lane}`);
+                if (sat > 80) el.className = 'data-value text-red';
+                else el.className = 'data-value text-green';
+            });
+
+            // Ambulance Override
+            const alertBox = document.getElementById('ambulance-alert');
+            if (telemetry.ambulance_active) {
+                document.body.classList.add('ambulance-active');
+                alertBox.style.display = 'flex';
+                document.getElementById('sat-west').parentElement.style.border = '1px solid #ef4444';
+            } else {
+                document.body.classList.remove('ambulance-active');
+                alertBox.style.display = 'none';
+                document.getElementById('sat-west').parentElement.style.border = 'none';
+                document.getElementById('sat-west').parentElement.style.borderBottom = '1px dashed rgba(50, 200, 255, 0.1)';
+            }
+        }
+
+        function connectTelemetry() {
+            const ws = new WebSocket('ws://localhost:8000/ws/telemetry');
+            const wsDot = document.getElementById('ws-dot');
+            const wsText = document.getElementById('ws-text');
+
+            ws.onopen = () => {
+                wsDot.className = 'status-dot dot-green';
+                wsText.innerText = 'LIVE';
+                wsText.parentElement.className = 'data-value text-green';
+            };
+
+            ws.onmessage = (event) => {
+                telemetry = JSON.parse(event.data);
+                updateUI();
+            };
+
+            ws.onclose = () => {
+                wsDot.className = 'status-dot dot-red';
+                wsText.innerText = 'OFFLINE';
+                wsText.parentElement.className = 'data-value text-red';
+                // Try to reconnect
+                setTimeout(connectTelemetry, 2000);
+            };
+
+            ws.onerror = (err) => {
+                ws.close();
+            };
+        }
+
+        // Start subsystems
+        renderEngine();
+        connectTelemetry();
+
+    </script>
+</body>
+</html>
